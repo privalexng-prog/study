@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bio Flipcards (136 Cards)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(135deg, #2563eb 0%, #4f46e5 48%, #7c3aed 100%);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Soft subtle background orbs */
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+      filter: blur(60px);
+      opacity: 0.35;
+    }
+    body::before {
+      width: 320px;
+      height: 320px;
+      background: #60a5fa;
+      top: -80px;
+      left: -80px;
+    }
+    body::after {
+      width: 360px;
+      height: 360px;
+      background: #c084fc;
+      bottom: -100px;
+      right: -100px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 560px;
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .counter {
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 7px 14px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 999px;
+      padding: 10px 18px;
+      transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    .btn-shuffle {
+      background: rgba(255, 255, 255, 0.92);
+      color: #3730a3;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.2);
+    }
+
+    .btn-shuffle:hover {
+      background: #ffffff;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #bae6fd;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* 3D flip scene */
+    .scene {
+      width: 100%;
+      height: 360px;
+      perspective: 1200px;
+      -webkit-perspective: 1200px;
+      cursor: pointer;
+    }
+
+    .card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
+    }
+
+    .card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card.no-transition {
+      transition: none !important;
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 24px;
+      padding: 22px 24px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
+      border: 1.5px solid rgba(125, 211, 252, 0.9);
+      user-select: none;
+    }
+
+    .card-front {
+      background: linear-gradient(155deg, #f0f9ff 0%, #bae6fd 100%);
+      color: #0f172a;
+    }
+
+    .card-back {
+      background: linear-gradient(155deg, #dbeafe 0%, #e0e7ff 100%);
+      color: #0f172a;
+      border-color: rgba(165, 180, 252, 0.95);
+      transform: rotateY(180deg);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid rgba(30, 58, 138, 0.14);
+      padding-bottom: 12px;
+    }
+
+    .meta-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chapter-badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      background: #0284c7;
+      color: #ffffff;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .card-back .chapter-badge {
+      background: #4f46e5;
+    }
+
+    .topic-label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+
+    .side-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #475569;
+    }
+
+    .card-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 16px 2px;
+      text-align: center;
+    }
+
+    .card-text {
+      margin: auto 0;
+      font-size: 1.32rem;
+      font-weight: 600;
+      line-height: 1.48;
+      color: #0f172a;
+      word-break: break-word;
+    }
+
+    .card-back .card-text {
+      font-size: 1.18rem;
+      font-weight: 500;
+      line-height: 1.55;
+      color: #1e293b;
+    }
+
+    .card-footer {
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #475569;
+      opacity: 0.75;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .btn-nav {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 13px 16px;
+      backdrop-filter: blur(6px);
+    }
+
+    .btn-nav:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .hint-keys {
+      text-align: center;
+      font-size: 0.78rem;
+      color: rgba(248, 250, 252, 0.8);
+    }
+
+    @media (max-width: 480px) {
+      .scene {
+        height: 400px;
+      }
+      .card-face {
+        padding: 18px 18px 16px;
+      }
+      .card-text {
+        font-size: 1.18rem;
+      }
+      .card-back .card-text {
+        font-size: 1.08rem;
+      }
+      .hint-keys {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="top-bar">
+      <div class="counter" id="counter">1 / 136</div>
+      <button type="button" class="btn btn-shuffle" id="shuffleBtn">Shuffle Cards</button>
+    </div>
+
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="scene" id="cardScene" role="button" tabindex="0" aria-label="Flip flashcard">
+      <div class="card" id="card">
+        <div class="card-face card-front">
+          <div class="card-header">
+            <div class="meta-group">
+              <span class="chapter-badge" id="frontChapter">Ch 3</span>
+              <span class="topic-label" id="frontTopic">Topic</span>
+            </div>
+            <span class="side-pill">Front</span>
+          </div>
+          <div class="card-body">
+            <div class="card-text" id="frontText"></div>
+          </div>
+          <div class="card-footer">Tap card to flip</div>
+        </div>
+
+        <div class="card-face card-back">
+          <div class="card-header">
+            <div class="meta-group">
+              <span class="chapter-badge" id="backChapter">Ch 3</span>
+              <span class="topic-label" id="backTopic">Topic</span>
+            </div>
+            <span class="side-pill">Back</span>
+          </div>
+          <div class="card-body">
+            <div class="card-text" id="backText"></div>
+          </div>
+          <div class="card-footer">Tap card to flip back</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button type="button" class="btn btn-nav" id="prevBtn">← Previous</button>
+      <button type="button" class="btn btn-nav" id="nextBtn">Next →</button>
+    </div>
+
+    <div class="hint-keys">Shortcuts: Space / Enter to flip · ← / → to navigate · S to shuffle</div>
+  </main>
+
+  <script>
+    // Format: [Chapter, Topic, Front, Back]
+    const originalCards = [
+      // Ch 3: Movement of Substances across Cell Membrane (36 cards)
+      ["Ch 3", "Fluid Mosaic Model", "Who proposed the fluid mosaic model and in what year?", "Singer and Nicolson (1972)."],
+      ["Ch 3", "Fluid Mosaic Model", "Main components and permeability of the cell membrane", "Made up of phospholipids and proteins; differentially permeable."],
+      ["Ch 3", "Fluid Mosaic Model", "Arrangement and movement of phospholipid molecules", "Arranged in a bilayer; can move laterally."],
+      ["Ch 3", "Fluid Mosaic Model", "Three positions of protein molecules in the phospholipid bilayer", "Attached to the surface, embedded halfway in the bilayer, or spanning the entire bilayer (interspersed among phospholipids)."],
+      ["Ch 3", "Fluid Mosaic Model", "Structure of glycoproteins", "Protein molecules with carbohydrates attached on the outer surface of the membrane."],
+      ["Ch 3", "Phospholipids", "How a phospholipid differs structurally from a triglyceride", "One fatty acid molecule is replaced by a phosphate group (1 glycerol + 2 fatty acids + 1 phosphate group)."],
+      ["Ch 3", "Phospholipids", "Polarity, water interaction, and part formed by the phosphate group", "Polar, attracted by water (hydrophilic); forms the head."],
+      ["Ch 3", "Phospholipids", "Polarity, water interaction, and part formed by fatty acid chains", "Non-polar, repelled by water (hydrophobic); forms the tail."],
+      ["Ch 3", "Phospholipids", "Orientation of hydrophilic heads in the cell membrane", "Point outwards, in contact with aqueous solutions inside (cytoplasm) and outside (extracellular fluid)."],
+      ["Ch 3", "Phospholipids", "Orientation of hydrophobic tails in the cell membrane", "Point inwards, away from contact with aqueous environments."],
+      ["Ch 3", "Membrane Proteins", "Function of channel proteins", "Provide channels for certain substances (e.g. ions) to move across the membrane."],
+      ["Ch 3", "Membrane Proteins", "Function of carrier proteins", "Bind to certain substances (e.g. sugar / glucose) and transport them across the membrane."],
+      ["Ch 3", "Membrane Proteins", "Function of receptors", "Bind to chemical messengers (e.g. hormones) outside cells; binding may turn on certain activities inside the cell."],
+      ["Ch 3", "Membrane Proteins", "Function of antigens", "Are glycoproteins for cell recognition."],
+      ["Ch 3", "Membrane Proteins", "Function of membrane enzymes", "Speed up chemical reactions."],
+      ["Ch 3", "Membrane Permeability", "Why the cell membrane is differentially permeable", "The core of the phospholipid bilayer is hydrophobic (lets non-polar substances dissolve & cross), while channel and carrier proteins transport polar substances and ions."],
+      ["Ch 3", "Membrane Permeability", "How small non-polar molecules (e.g. vitamins A, D, O₂, CO₂) cross the membrane", "They dissolve in the phospholipid bilayer and move across directly."],
+      ["Ch 3", "Membrane Permeability", "How small polar molecules & ions (e.g. H₂O, C₆H₁₂O₆, Na⁺, Ca²⁺) cross the membrane", "They are repelled by the phospholipid bilayer, so they are transported by channel proteins or carrier proteins."],
+      ["Ch 3", "Membrane Permeability", "Can large molecules (e.g. starch, triglycerides) cross the cell membrane?", "No — they cannot move across the cell membrane."],
+      ["Ch 3", "Permeability Factors", "Effect of high temperature and boiling on membrane permeability", "Increasing temperature increases permeability. Boiling damages the membrane, making it fully permeable."],
+      ["Ch 3", "Permeability Factors", "Effect of organic solvents on membrane permeability", "Organic solvents dissolve the phospholipids, increasing membrane permeability."],
+      ["Ch 3", "Fluidity of Membrane", "Why the cell membrane is fluid and 2 processes that rely on it", "Phospholipid molecules can move laterally. This lets the membrane change shape and fuse during phagocytosis and cell division."],
+      ["Ch 3", "Diffusion", "Definition of diffusion & energy requirement", "Net movement of particles from a region of high concentration to low concentration (down a concentration gradient). Passive process (requires no energy)."],
+      ["Ch 3", "Diffusion", "What happens when particles reach equilibrium?", "They are evenly distributed with no net movement between regions, but they still move randomly in all directions."],
+      ["Ch 3", "Diffusion", "6 factors that increase the rate of diffusion across membranes", "Steeper concentration gradient, larger surface area, shorter distance, higher temperature (more kinetic energy), smaller particle size, and non-polar nature."],
+      ["Ch 3", "Diffusion", "Importance of diffusion in humans (2 examples)", "Enables material exchange with environment: gas exchange in human lungs and absorption of nutrients in human small intestine."],
+      ["Ch 3", "Osmosis", "Definition of water potential & effect of dissolving solutes", "Describes the tendency of water molecules to move from one place to another. Dissolving solutes decreases water potential (higher concentration = lower water potential)."],
+      ["Ch 3", "Osmosis", "Definition of osmosis", "Net movement of water molecules from a region of higher water potential to lower water potential across a differentially permeable membrane."],
+      ["Ch 3", "Osmosis", "Water potential value of pure water vs. solutions", "Pure water has the highest water potential, defined as zero (0). All solutions have a negative water potential."],
+      ["Ch 3", "Osmosis", "Hypotonic solution (higher WP than cytoplasm): effect on animal & plant cells", "Net water enters cells. Animal cell swells and may burst. Plant cell becomes turgid (rigid cell wall resists pressure and prevents further entry)."],
+      ["Ch 3", "Osmosis", "Isotonic solution (same WP as cytoplasm): effect on animal & plant cells", "No net movement of water; no change in animal cells or plant cells."],
+      ["Ch 3", "Osmosis", "Hypertonic solution (lower WP than cytoplasm): effect on animal & plant cells", "Net water leaves cells. Animal cell shrinks and wrinkles. Plant cell becomes flaccid and plasmolysed (cell membrane pulls away from cell wall; vacuole shrinks)."],
+      ["Ch 3", "Osmosis", "Role of osmosis in plant support & absorption", "With plentiful water, plant cells become turgid and press against one another for support. Also enables water absorption in human intestines and plant roots."],
+      ["Ch 3", "Active Transport", "Definition of active transport & 2 features of cells with high rates", "Transport from low to high concentration (against the gradient) using carrier proteins and energy; living cells only. High-rate cells have a high respiration rate and many mitochondria."],
+      ["Ch 3", "Active Transport", "3 steps, inhibiting conditions & importance of active transport", "Steps: particle binds carrier → carrier changes shape using energy → particle released. Slowed by low temp, low O₂, and cyanide. Absorbs glucose/amino acids (small intestine) and minerals (plant roots)."],
+      ["Ch 3", "Phagocytosis", "Definition, 4 steps & 2 examples of phagocytosis", "Active uptake of large particles into vacuoles: (1) pseudopodia surround particle; (2) membrane fuses into vacuole; (3) vacuole fuses with digestive-enzyme vacuoles; (4) digested products absorbed into cytoplasm. E.g. Amoeba feeding & WBCs engulfing germs."],
+
+      // Ch 4: Enzymes and Metabolism (20 cards — no 4.4 applications)
+      ["Ch 4", "Metabolism", "Definition of metabolism", "The sum of all chemical reactions taking place in an organism."],
+      ["Ch 4", "Metabolism", "Catabolism (type, energy & 2 examples)", "Breaking-down reactions (complex → simple molecules); energy is released. E.g. respiration and breakdown during digestion."],
+      ["Ch 4", "Metabolism", "Anabolism (type, energy & 2 examples)", "Building-up reactions (simple → complex molecules); energy is absorbed. E.g. photosynthesis and building complex storage/body molecules."],
+      ["Ch 4", "Enzymes & Energy", "Definition of activation energy", "The energy required to supply to reactants to start a chemical reaction."],
+      ["Ch 4", "Enzymes & Energy", "Role of enzymes in metabolism", "Function as biological catalysts that lower activation energy so chemical reactions occur at body temperature at a faster rate."],
+      ["Ch 4", "Energy Profiles", "Product vs. reactant energy level in catabolic reactions", "Products have a lower energy level than reactants → energy is released."],
+      ["Ch 4", "Energy Profiles", "Product vs. reactant energy level in anabolic reactions", "Products have a higher energy level than reactants → energy is absorbed."],
+      ["Ch 4", "Action of Enzymes", "What is the active site of an enzyme?", "A region with a specific shape on an enzyme molecule; only substrate molecules fitting its shape can bind to it."],
+      ["Ch 4", "Action of Enzymes", "4 steps of enzyme action", "(1) Substrate binds to active site to form an enzyme-substrate complex; (2) substrate is converted into products; (3) products leave active site; (4) enzyme released unchanged and reusable."],
+      ["Ch 4", "Properties of Enzymes", "Lock-and-key hypothesis", "Explains enzyme specificity: each enzyme acts only on substrates that fit into its uniquely shaped active site."],
+      ["Ch 4", "Properties of Enzymes", "5 key properties of enzymes", "(1) Biological catalysts; (2) specific in action; (3) proteins (sensitive to temp & pH); (4) reusable (unchanged); (5) needed in relatively small amounts."],
+      ["Ch 4", "Temperature & Enzymes", "Why enzyme activity is low at low temperatures", "Most enzymes are inactive (NOT denatured): enzyme and substrate molecules move slowly, so collision chance is low."],
+      ["Ch 4", "Temperature & Enzymes", "Why activity increases as temperature rises up to optimum", "Molecules move faster and collide more frequently, increasing the chance of forming enzyme-substrate complexes."],
+      ["Ch 4", "Temperature & Enzymes", "Definition & typical value of optimum temperature", "Temperature where enzyme activity reaches a maximum (about 45–50 °C for most enzymes stated in your notes)."],
+      ["Ch 4", "Temperature & Enzymes", "Effect of high temperatures above optimum", "Conformational change of the active site → enzyme is denatured; substrate can no longer fit → loses catalytic ability permanently."],
+      ["Ch 4", "pH & Enzymes", "Effect of unsuitable pH (too low or too high)", "Causes denaturation of the enzyme → loses its catalytic ability permanently."],
+      ["Ch 4", "pH & Enzymes", "Optimum pH of stomach protease, salivary amylase, and lipase", "Protease in stomach: ~pH 2; salivary amylase: ~pH 7; lipase: ~pH 8–9."],
+      ["Ch 4", "Inhibitors", "Definition and examples of enzyme inhibitors", "Substances that decrease enzyme activity. Examples: cyanides and heavy metal ions (mercuric, lead(II), and copper(II) ions)."],
+      ["Ch 4", "Concentration Effects", "Effect of increasing enzyme concentration (substrate excess vs. restricted)", "Excess substrate: rate increases (more active sites available). Restricted substrate: further enzyme addition has no effect."],
+      ["Ch 4", "Concentration Effects", "Effect of increasing substrate concentration (fixed enzyme)", "Rate increases up to a certain point, then levels off at maximum rate as all active sites are occupied."],
+
+      // Ch 7: Gas Exchange in Humans (34 cards — no bell-jar or rib-cage models)
+      ["Ch 7", "Need for Breathing System", "How gas exchange always takes place", "By diffusion across a moist respiratory surface (ensuring O₂ supply for respiration and removal of CO₂)."],
+      ["Ch 7", "Need for Breathing System", "Gas exchange in unicellular vs. large multicellular organisms", "Unicellular (e.g. Amoeba): larger SA:V ratio → across body surface. Humans: smaller SA:V ratio → breathing system and transport system."],
+      ["Ch 7", "Respiratory Tract", "Order of structures from nostril to air sac", "Nostril → nasal cavity → pharynx → larynx → trachea → bronchus → bronchiole → air sac."],
+      ["Ch 7", "Respiratory Tract", "Feature & function of nostrils", "With hairs to filter larger dust particles from inhaled air."],
+      ["Ch 7", "Respiratory Tract", "3 features of the nasal cavity & their functions", "(1) Mucus-secreting cells (trap dust/microorganisms, moisten air); (2) ciliated epithelial cells (cilia sweep mucus to pharynx); (3) capillaries (warm inhaled air)."],
+      ["Ch 7", "Respiratory Tract", "Function of the pharynx", "The common passage for air and food."],
+      ["Ch 7", "Respiratory Tract", "Function of the epiglottis", "Covers the opening of the larynx during swallowing to prevent choking."],
+      ["Ch 7", "Respiratory Tract", "Features of the larynx", "Mainly made up of cartilage; contains vocal cords which vibrate to produce sound."],
+      ["Ch 7", "Respiratory Tract", "Features of the trachea and bronchus", "Cartilage walls (C-shaped in trachea) prevent collapsing; smooth muscle & elastic fibres; inner wall lined with mucus-secreting cells, ciliated epithelium, and rich capillaries."],
+      ["Ch 7", "Respiratory Tract", "Features of bronchioles", "Without cartilage; walls mostly smooth muscle and elastic fibres; larger bronchioles lined with mucus-secreting and ciliated epithelial cells."],
+      ["Ch 7", "Respiratory Tract", "Left vs. right lung & lung composition", "The left lung is smaller than the right lung; lungs are mainly composed of bronchioles and air sacs."],
+      ["Ch 7", "Respiratory Tract", "Basic structure of an air sac & surrounding blood vessels", "One-cell thick epithelium secreting watery fluid (keeps inner surface moist); surrounded by capillaries branching from pulmonary artery and pulmonary vein."],
+      ["Ch 7", "Around Lungs", "Components and function of the rib cage", "Consists of 12 pairs of ribs, sternum, vertebral column (and cartilage); protects the lungs."],
+      ["Ch 7", "Around Lungs", "Structures of the thoracic cavity", "Intercostal muscles between each pair of ribs, diaphragm beneath the lungs, and outer & inner pleural membranes surrounding each lung."],
+      ["Ch 7", "Around Lungs", "2 functions of pleural fluid in the pleural cavity", "(1) Holds the two layers of pleural membranes together; (2) acts as a lubricant to reduce friction between them during breathing."],
+      ["Ch 7", "Gas Exchange in Air Sacs", "Steps for uptake of oxygen into blood", "(1) Air enters air sacs; (2) O₂ dissolves in water film; (3) O₂ conc. in water film > deoxygenated blood → dissolved O₂ diffuses across air sac & capillary walls into blood."],
+      ["Ch 7", "Gas Exchange in Air Sacs", "Steps for removal of carbon dioxide from blood", "(1) CO₂ conc. in deoxygenated blood > water film → CO₂ diffuses across capillary & air sac walls into air sac; (2) removed when we exhale."],
+      ["Ch 7", "Adaptations of Air Sacs", "5 adaptive features of air sacs for gas exchange", "Large in number (large SA); very thin / one-cell thick walls (short diffusion distance); moist inner surfaces (O₂ dissolves); rich capillary supply (steep gradient); close contact with capillaries (short distance)."],
+      ["Ch 7", "Air Composition", "Oxygen % in inhaled vs. exhaled air (& reason)", "21% inhaled → 16% exhaled (oxygen is used by body cells for respiration)."],
+      ["Ch 7", "Air Composition", "Carbon dioxide % in inhaled vs. exhaled air (& reason)", "0.04% inhaled → 4% exhaled (carbon dioxide is produced during respiration)."],
+      ["Ch 7", "Air Composition", "Nitrogen % & other gases % in inhaled vs. exhaled air (& reason)", "Nitrogen: 78% → 78%; other gases: 1% → 1% (not used nor produced by body cells)."],
+      ["Ch 7", "Air Composition", "Water vapour in inhaled vs. exhaled air (& reason)", "Variable → saturated (moistened by the water film lining air sacs and mucus in the respiratory tract)."],
+      ["Ch 7", "Red Blood Cells & O₂", "How oxygen is transported in blood", "Mostly inside red blood cells (bound to haemoglobin); only a very small proportion is dissolved in plasma."],
+      ["Ch 7", "Red Blood Cells & O₂", "Shape of red blood cells & its adaptation", "Biconcave disc shape — provides a larger SA:V ratio and shorter diffusion distance for rapid O₂ uptake and release."],
+      ["Ch 7", "Red Blood Cells & O₂", "3 other adaptive features of mature red blood cells", "Packed with haemoglobin (binds O₂ readily & reversibly, higher capacity); no nucleus (more space for haemoglobin); no mitochondria (avoids consuming O₂ during transport)."],
+      ["Ch 7", "Oxygen Transport", "Uptake of oxygen in the lungs (high [O₂])", "Haemoglobin + oxygen → oxyhaemoglobin. Oxygenated blood is carried to the heart via the pulmonary vein."],
+      ["Ch 7", "Oxygen Transport", "Release of oxygen in body tissues (low [O₂])", "Oxyhaemoglobin → haemoglobin + oxygen (diffuses into body cells). Deoxygenated blood returns to heart, then to lungs via pulmonary artery."],
+      ["Ch 7", "CO₂ Transport", "Transport of CO₂ from body tissues (high [CO₂])", "CO₂ diffuses into RBCs and reacts with H₂O (enzyme-catalysed) → H⁺ + HCO₃⁻. Hydrogencarbonate ions (HCO₃⁻) diffuse out and are carried in plasma."],
+      ["Ch 7", "CO₂ Transport", "Release of CO₂ in the lungs (low [CO₂])", "HCO₃⁻ diffuses from plasma into RBCs and reacts with H⁺ (same enzyme) → CO₂ + H₂O. CO₂ diffuses into plasma → air sac → exhaled."],
+      ["Ch 7", "Ventilation", "Definition and importance of ventilation", "The flow of air into and out of our lungs. Helps maintain a steep concentration gradient between air sacs and blood."],
+      ["Ch 7", "Ventilation", "4 steps during inhalation", "(1) Intercostal muscles contract (rib cage up & out) and diaphragm contracts (flattens); (2) thoracic & lung volume increase; (3) lung air pressure decreases; (4) air rushes in."],
+      ["Ch 7", "Ventilation", "4 steps during exhalation", "(1) Intercostal muscles relax (rib cage down & in) and diaphragm relaxes (dome shape); (2) thoracic & lung volume decrease; (3) lung air pressure increases; (4) air forced out."],
+      ["Ch 7", "Ventilation Graphs", "Lung air pressure graph (atmospheric pressure = 760 mmHg)", "Inhalation (0–2 s): drops below 760 mmHg (min ~758 mmHg at 1 s). Exhalation (2–4 s): rises above 760 mmHg (max ~762 mmHg at 3 s)."],
+      ["Ch 7", "Ventilation Graphs", "Lung volume graph during a 4-second breath", "Increases steadily during inhalation (0–2 s, peaking at 2 s); decreases steadily during exhalation (2–4 s)."],
+
+      // Ch 8: Transport in Humans (37 cards)
+      ["Ch 8", "Need for Transport System", "Transport in small organisms vs. 2 human transport systems", "Small organisms (e.g. Amoeba): diffusion or cytoplasmic streaming. Humans: circulatory system and lymphatic system."],
+      ["Ch 8", "Blood Plasma", "Composition & 2 major roles of plasma", "Mostly water. (1) Transports water, CO₂, nutrients, urea, hormones, antibodies, fibrinogen (clotting); (2) distributes heat to maintain uniform body temperature."],
+      ["Ch 8", "Red Blood Cells", "Shape, colour, nucleus, site of production & destruction of RBCs", "Biconcave disc; red (haemoglobin); no nucleus when mature. Made in bone marrow (limb bones, ribs, vertebrae); destroyed in liver & spleen (haemoglobin → iron + bile pigment)."],
+      ["Ch 8", "White Blood Cells", "Shape, colour, nucleus & function of WBCs", "Irregular shape; colourless; lobed nucleus (phagocytes) or large round nucleus (lymphocytes). Protects against disease by killing germs."],
+      ["Ch 8", "White Blood Cells", "Site of production, maturation & fate of WBCs", "Made in bone marrow and spleen; mature in lymph nodes. Some killed by germs or passed out of the body in faeces."],
+      ["Ch 8", "Blood Platelets", "Structure, production, destruction & function of platelets", "Irregular colourless cell fragments; no nucleus. Made in bone marrow; destroyed in liver & spleen. Blood clotting to prevent blood loss & entry of germs."],
+      ["Ch 8", "Blood Vessel Walls", "4 tissue layers in artery and vein walls", "Outer layer: fibrous tissue. Middle layers: smooth muscle and elastic tissue. Inner layer: endothelium."],
+      ["Ch 8", "Arteries", "2 structural features of arteries & their adaptations", "Thick walls withstand high blood pressure from heart pumping. Thick layer of elastic tissue allows arteries to distend and recoil, maintaining continuous blood flow."],
+      ["Ch 8", "Arterioles", "Function of the thick smooth muscle layer in arterioles", "Contracts or relaxes to change the size of the lumen, regulating the amount of blood flow to different parts of the body."],
+      ["Ch 8", "Veins", "3 features aiding blood return inside veins", "Large lumen (reduces resistance to blood flow); valves (prevent backflow); contraction of adjacent skeletal muscles squeezes veins toward the heart."],
+      ["Ch 8", "Arteries vs. Veins", "Direction of flow, location, wall thickness & lumen size", "Arteries: away from heart, deep inside body, thicker wall, smaller lumen. Veins: toward heart, closer to surface, thinner wall, larger lumen."],
+      ["Ch 8", "Arteries vs. Veins", "Exceptions for valves and blood oxygenation", "Arteries: valves only at base of pulmonary artery & aorta; deoxygenated in pulmonary & umbilical arteries. Veins: valves present; oxygenated in pulmonary & umbilical veins."],
+      ["Ch 8", "Arteries vs. Veins", "Force for blood flow & blood pressure comparison", "Arteries: pumping action of heart; higher pressure. Veins: contraction of skeletal muscles; lower pressure (drops after passing through capillaries)."],
+      ["Ch 8", "Capillaries", "Basic structure of capillaries", "Form capillary beds; lumen slightly larger than RBC diameter; one-cell thick endothelium; differentially permeable; no muscle layer."],
+      ["Ch 8", "Capillaries", "3 adaptive features of capillaries for material exchange", "Highly branched capillary bed (large SA); large total cross-sectional area (slow blood flow, longer exchange time); one-cell thick wall (short diffusion distance)."],
+      ["Ch 8", "Pressure & Flow Graphs", "Blood pressure changes along aorta/arteries, capillaries & veins", "Arteries/arterioles: high & fluctuates periodically. Capillaries: drops significantly (small diameter = high resistance). Veins/venules: drops to nearly zero (wall resistance over long distance)."],
+      ["Ch 8", "Pressure & Flow Graphs", "Rate of blood flow along arteries, arterioles, capillaries & veins", "Arteries: high. Arterioles: decreases. Capillaries: drops to nearly zero (largest total cross-sectional area). Veins/venules: increases (skeletal muscle contractions)."],
+      ["Ch 8", "Heart Protection", "Structures protecting and lubricating the heart", "Protected by the rib cage; surrounded by a membrane called the pericardium filled with pericardial fluid (reduces friction)."],
+      ["Ch 8", "Heart Blood Supply", "Functions of coronary arteries and coronary veins", "Coronary arteries supply O₂ and nutrients to cardiac muscles; coronary veins carry CO₂ and other waste away."],
+      ["Ch 8", "Heart Structure", "Oxygenation of left vs. right side & role of septum", "Left side receives oxygenated blood; right side receives deoxygenated blood. Septum separates both sides to prevent mixing."],
+      ["Ch 8", "Heart Chambers", "Wall thickness comparison: atria vs. ventricles & left vs. right ventricle", "Atria have thinner walls than ventricles. Left ventricle has the thickest wall to provide greater force to pump blood to all body parts (except lungs)."],
+      ["Ch 8", "Heart Blood Vessels", "Major blood vessels connected to all 4 heart chambers", "Anterior/posterior vena cava → right atrium; right ventricle → pulmonary artery; pulmonary veins → left atrium; left ventricle → aorta."],
+      ["Ch 8", "Heart Valves", "Functions of bicuspid, tricuspid, and semilunar valves", "Bicuspid prevents backflow into left atrium; tricuspid into right atrium; semilunar valves prevent backflow into ventricles."],
+      ["Ch 8", "Heart Adaptations", "Adaptive features of cardiac muscles & heart tendons", "Cardiac muscles: contract and relax continuously without fatigue. Heart tendons: prevent bicuspid and tricuspid valves from turning inside out."],
+      ["Ch 8", "Double Circulation", "What is a double circulation?", "In one complete loop around the body, blood passes through the heart twice (pulmonary circulation + systemic circulation)."],
+      ["Ch 8", "Double Circulation", "Pulmonary circulation pathway & change in blood", "Right atrium → right ventricle → pulmonary artery → lungs → pulmonary veins → left atrium (becomes oxygenated)."],
+      ["Ch 8", "Double Circulation", "Systemic circulation pathway & change in blood", "Left atrium → left ventricle → aorta → all body parts (except lungs) → vena cava → right atrium (becomes deoxygenated)."],
+      ["Ch 8", "Liver Circulation", "Two vessels entering the liver & vessel draining it", "Receives blood from hepatic artery and hepatic portal vein (nutrient-rich blood from small intestine). Drains via hepatic vein → posterior vena cava."],
+      ["Ch 8", "Kidney Circulation", "Blood vessels supplying and draining the kidneys", "Renal artery (oxygenated blood in); renal vein (deoxygenated blood out)."],
+      ["Ch 8", "Tissue Fluid", "Formation of tissue fluid at the arteriole end", "High hydrostatic pressure forces water, minerals, sugars, lipids & hormones out. Plasma proteins, RBCs & platelets stay inside; WBCs squeeze through walls."],
+      ["Ch 8", "Tissue Fluid", "Composition of tissue fluid vs. blood", "Similar to blood except for the absence of red blood cells, blood platelets, and plasma proteins."],
+      ["Ch 8", "Tissue Fluid", "Return of tissue fluid at the venule end", "Plasma proteins stay in blood, giving it lower water potential → water returns to capillaries by osmosis. Small excess drains into lymph capillaries."],
+      ["Ch 8", "Tissue Fluid", "2 important roles of tissue fluid", "(1) Provides a relatively constant environment (e.g. temperature) for body cells; (2) serves as a link for material exchange between blood and body cells."],
+      ["Ch 8", "Lymphatic System", "Components of the human lymphatic system", "Lymph, lymph vessels, lymph nodes, and other organs: spleen, thymus, and tonsils."],
+      ["Ch 8", "Lymphatic System", "Composition of lymph & how it moves inside lymph vessels", "Same composition as tissue fluid (blood minus RBCs, platelets, plasma proteins). Moved slowly by skeletal muscle contractions; valves prevent backflow."],
+      ["Ch 8", "Lymphatic System", "Functions of lymph nodes, spleen, thymus & tonsils", "Lymph nodes: filter lymph (WBCs kill germs). Spleen/thymus: produce & store WBCs (spleen filters blood). Tonsils: WBCs guard against germs entering mouth/nose."],
+      ["Ch 8", "Lymphatic System", "3 overall functions of the lymphatic system", "(1) Collects & returns excess tissue fluid to blood; (2) protects against disease by filtering germs from lymph; (3) transports lipids from lacteals in intestinal villi to blood."],
+
+      // E1 Ch 3.1 & 3.2 ONLY (9 cards — excluding E1 Ch 3.3 onwards)
+      ["E1 Ch 3", "Regulation of Gas Content", "Why is regulating gas content in blood important?", "Ensures a steady supply of O₂ to body cells for respiration, and keeps blood pH stable (by regulating CO₂) so enzymes can function properly."],
+      ["E1 Ch 3", "Regulation of Gas Content", "2 ways the body keeps blood gas content stable", "(1) Regulating rate and depth of breathing (gas exchange in lungs); (2) regulating rate and strength of heart beat (blood carried to lungs & body cells)."],
+      ["E1 Ch 3", "Control of Breathing", "Voluntary vs. involuntary control centres of breathing", "Voluntary: motor area of the cerebrum. Involuntary (most of the time): respiratory centre in the medulla oblongata."],
+      ["E1 Ch 3", "Basic Rhythm", "How the respiratory centre brings about inhalation", "Sends nerve impulses to intercostal and diaphragm muscles → they contract (rib cage up & out, diaphragm flattens) → inhalation."],
+      ["E1 Ch 3", "Basic Rhythm", "How stretch receptors trigger exhalation", "Lungs expand → stretch receptors stimulated → respiratory centre stops sending impulses → muscles relax → lungs deflate (elastic recoil) → exhalation."],
+      ["E1 Ch 3", "Breathing Metrics", "Difference between rate and depth of breathing", "Rate = number of breaths per minute. Depth = volume of air breathed in or out in each breath."],
+      ["E1 Ch 3", "Negative Feedback (CO₂)", "Receptors detecting changes in blood CO₂ concentration", "Chemoreceptors in aortic bodies & carotid bodies (detect blood pH) and in the medulla oblongata (detect pH of cerebrospinal fluid)."],
+      ["E1 Ch 3", "Negative Feedback (CO₂)", "Negative feedback response when blood CO₂ rises (e.g. exercise)", "Blood/CSF pH drops → chemoreceptors signal respiratory centre → more nerve impulses → intercostal & diaphragm muscles contract faster & stronger → breathing rate & depth ↑ → blood [CO₂] ↓."],
+      ["E1 Ch 3", "Negative Feedback (CO₂)", "Negative feedback response when blood CO₂ falls", "Blood/CSF pH rises → chemoreceptors signal respiratory centre → fewer nerve impulses → slower & weaker contractions → breathing rate & depth ↓ → blood [CO₂] ↑."]
+    ];
+
+    let deck = [...originalCards];
+    let currentIndex = 0;
+    let shuffleTimer = null;
+
+    const cardEl = document.getElementById("card");
+    const cardScene = document.getElementById("cardScene");
+    const counterEl = document.getElementById("counter");
+    const progressFill = document.getElementById("progressFill");
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+
+    const frontChapter = document.getElementById("frontChapter");
+    const frontTopic = document.getElementById("frontTopic");
+    const frontText = document.getElementById("frontText");
+    const backChapter = document.getElementById("backChapter");
+    const backTopic = document.getElementById("backTopic");
+    const backText = document.getElementById("backText");
+
+    function renderCard(snapUnflip) {
+      const [chapter, topic, front, back] = deck[currentIndex];
+
+      if (snapUnflip) {
+        cardEl.classList.add("no-transition");
+        cardEl.classList.remove("is-flipped");
+        // Force reflow so the instant reset takes effect before text swaps
+        void cardEl.offsetWidth;
+      }
+
+      frontChapter.textContent = chapter;
+      frontTopic.textContent = topic;
+      frontText.textContent = front;
+      backChapter.textContent = chapter;
+      backTopic.textContent = topic;
+      backText.textContent = back;
+
+      counterEl.textContent = `${currentIndex + 1} / ${deck.length}`;
+      progressFill.style.width = `${((currentIndex + 1) / deck.length) * 100}%`;
+
+      if (snapUnflip) {
+        void cardEl.offsetWidth;
+        cardEl.classList.remove("no-transition");
+      }
+    }
+
+    function flipCard() {
+      cardEl.classList.toggle("is-flipped");
+    }
+
+    function nextCard() {
+      currentIndex = (currentIndex + 1) % deck.length;
+      renderCard(true);
+    }
+
+    function prevCard() {
+      currentIndex = (currentIndex - 1 + deck.length) % deck.length;
+      renderCard(true);
+    }
+
+    function shuffleDeck() {
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      currentIndex = 0;
+      renderCard(true);
+
+      if (shuffleTimer) clearTimeout(shuffleTimer);
+      shuffleBtn.textContent = "Shuffled!";
+      shuffleTimer = setTimeout(() => {
+        shuffleBtn.textContent = "Shuffle Cards";
+        shuffleTimer = null;
+      }, 1100);
+    }
+
+    cardScene.addEventListener("click", flipCard);
+    shuffleBtn.addEventListener("click", shuffleDeck);
+    prevBtn.addEventListener("click", prevCard);
+    nextBtn.addEventListener("click", nextCard);
+
+    document.addEventListener("keydown", (e) => {
+      const tag = document.activeElement ? document.activeElement.tagName : "";
+      if ((e.code === "Space" || e.code === "Enter") && tag !== "BUTTON") {
+        e.preventDefault();
+        flipCard();
+      } else if (e.code === "ArrowRight") {
+        nextCard();
+      } else if (e.code === "ArrowLeft") {
+        prevCard();
+      } else if (e.key.toLowerCase() === "s" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        shuffleDeck();
+      }
+    });
+
+    // Initial render
+    renderCard(true);
+  </script>
+</body>
+</html>
